@@ -1,0 +1,3 @@
+Coloque aqui o arquivo do brasão da PMPB com o nome brasao.png
+(versão colorida, de preferência PNG com fundo transparente).
+O painel exibe o brasão automaticamente quando o arquivo existe.

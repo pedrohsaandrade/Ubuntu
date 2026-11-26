@@ -1,0 +1,181 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ pagina.nome }} | Painel de Acidentes nas Rodovias Federais - APMCB</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22black%22/><rect y=%2278%22 width=%22100%22 height=%2222%22 fill=%22%23E30613%22/></svg>">
+  <!-- Tailwind CSS (visual) e Plotly (gráficos) via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-{{ plotly_js }}.min.js"></script>
+  <style>
+    /* ===== Identidade visual PMPB (MIV 2026): Arial, preto, vermelho #E30613 e cinzas ===== */
+    body { font-family: Arial, Helvetica, sans-serif; }
+    .vermelho { color: #E30613; }
+    /* Título com sublinhado preto (1/4) + vermelho (restante), como nos modelos do manual */
+    .sublinhado::after { content: ""; display: block; height: 3px; margin-top: 6px;
+                         background: linear-gradient(to right, #000 0 25%, #E30613 25% 100%); }
+    .sublinhado-curto::after { content: ""; display: block; width: 72px; height: 2px; margin-top: 6px;
+                               background: linear-gradient(to right, #000 0 25%, #E30613 25% 100%); }
+    /* Coluna de listras cinza na borda direita da página (páginas internas do manual) */
+    .listras { position: fixed; top: 0; right: 0; bottom: 0; width: 22px; z-index: 0;
+               background: repeating-linear-gradient(180deg, #E6E6E6 0 6px, transparent 6px 12px); }
+    .cartao { transition: box-shadow .2s; position: relative; z-index: 1; }
+    .cartao:hover { box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .25); }
+    .modebar { opacity: 0; transition: opacity .2s; }
+    .cartao:hover .modebar { opacity: 1; }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+             background-position: right .5rem center; background-repeat: no-repeat; background-size: 1.25em; padding-right: 2rem; }
+  </style>
+</head>
+<body class="bg-white text-neutral-900 antialiased">
+  <div class="listras hidden md:block"></div>
+
+  <!-- ================= CABEÇALHO (faixa preta) ================= -->
+  <header class="relative z-10 bg-black text-white">
+    <div class="max-w-7xl mx-auto px-6 pt-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-7">
+          {% if brasao %}
+            <!-- Brasão da PMPB: altura mínima 25 mm; zona de exclusão respeitada com o espaçamento ao redor -->
+            <img src="{% static 'dashboard/brasao.png' %}" alt="Brasão da Polícia Militar da Paraíba"
+                 class="h-24 w-auto my-1">
+          {% endif %}
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-400">
+              Academia de Polícia Militar do Cabo Branco · Curso de Formação de Oficiais
+            </p>
+            <h1 class="text-xl md:text-2xl font-bold uppercase tracking-wide mt-1">Painel de Acidentes nas Rodovias Federais</h1>
+            <p class="text-neutral-400 text-sm mt-0.5">Tecnologia da Informação · Fonte: PRF – Dados Abertos (jan. a set. 2026)</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Registros exibidos</p>
+          <p class="text-xl font-bold">{{ n_filtrado }} <span class="text-neutral-400 font-normal text-sm">de {{ n_total }}</span></p>
+        </div>
+      </div>
+
+      <!-- MENU DE ABAS -->
+      <nav class="flex gap-1 mt-5 overflow-x-auto">
+        {% for a in abas %}
+          <a href="{% url a.rota %}{% if query %}?{{ query }}{% endif %}"
+             class="flex items-center gap-2 px-4 py-2.5 text-sm font-bold uppercase tracking-wide whitespace-nowrap transition border-t-4
+                    {% if a.rota == aba %}bg-white text-black border-[#E30613]{% else %}text-neutral-400 border-transparent hover:text-white hover:bg-white/10{% endif %}">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ a.icone }}"/></svg>
+            {{ a.nome }}
+          </a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <!-- Friso vermelho em degrau, abaixo da faixa preta -->
+  <div class="relative z-10 h-2.5">
+    <div class="absolute inset-x-0 top-0 h-1.5 bg-[#E30613]"></div>
+    <div class="absolute left-0 top-0 h-2.5 w-1/3 bg-[#E30613]"></div>
+  </div>
+
+  <!-- ================= FILTROS (fixos no topo ao rolar) ================= -->
+  <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E6E6E6]">
+    <form method="get" class="max-w-7xl mx-auto px-6 py-3 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+      {% with c="mt-1 w-full rounded border border-[#C6C6C6] bg-white px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#E30613] focus:border-[#E30613]" %}
+      <label class="text-[11px] font-bold uppercase tracking-wide text-black">UF
+        <select name="uf" class="{{ c }}" onchange="this.form.submit()">
+          <option value="">Todas</option>
+          {% for uf in opcoes.ufs %}<option value="{{ uf }}" {% if uf == filtros.uf %}selected{% endif %}>{{ uf }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-[11px] font-bold uppercase tracking-wide text-black">Mês
+        <select name="mes" class="{{ c }}" onchange="this.form.submit()">
+          <option value="">Todos</option>
+          {% for num, nome in opcoes.meses %}<option value="{{ num }}" {% if num|stringformat:"s" == filtros.mes %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-[11px] font-bold uppercase tracking-wide text-black">Tipo de acidente
+        <select name="tipo" class="{{ c }}" onchange="this.form.submit()">
+          <option value="">Todos</option>
+          {% for t in opcoes.tipos %}<option value="{{ t }}" {% if t == filtros.tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-[11px] font-bold uppercase tracking-wide text-black">Classificação
+        <select name="classificacao" class="{{ c }}" onchange="this.form.submit()">
+          <option value="">Todas</option>
+          {% for cl in opcoes.classificacoes %}<option value="{{ cl }}" {% if cl == filtros.classificacao %}selected{% endif %}>{{ cl }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-[11px] font-bold uppercase tracking-wide text-black">Fase do dia
+        <select name="fase" class="{{ c }}" onchange="this.form.submit()">
+          <option value="">Todas</option>
+          {% for f in opcoes.fases %}<option value="{{ f }}" {% if f == filtros.fase %}selected{% endif %}>{{ f }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endwith %}
+      <div class="flex gap-2">
+        <button type="submit" class="flex-1 rounded bg-[#E30613] hover:bg-[#b8050f] text-white px-3 py-2 text-sm font-bold uppercase">Filtrar</button>
+        <a href="?" class="flex-1 text-center rounded border border-black bg-white hover:bg-black hover:text-white px-3 py-2 text-sm font-bold uppercase text-black">Limpar</a>
+      </div>
+    </form>
+  </div>
+
+  <main class="relative max-w-7xl mx-auto px-6 md:pr-10 py-6 space-y-6">
+
+    <!-- TÍTULO DA ABA + FILTROS ATIVOS -->
+    <div>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-2xl font-bold uppercase tracking-wide text-black">{{ pagina.nome }}</h2>
+        {% if chips %}
+        <div class="flex flex-wrap gap-2">
+          {% for ch in chips %}
+            <a href="{{ ch.remover }}" title="Remover este filtro"
+               class="group inline-flex items-center gap-1.5 rounded border border-[#E30613] bg-white px-3 py-1 text-xs text-black hover:bg-[#E30613] hover:text-white">
+              <span class="opacity-70">{{ ch.nome }}:</span> <b>{{ ch.valor }}</b> <span>✕</span>
+            </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="sublinhado"></div>
+      <p class="text-sm text-neutral-600 mt-2 max-w-3xl">{{ pagina.desc }}</p>
+    </div>
+
+    {% if vazio %}
+      <div class="cartao rounded-lg bg-white border border-[#E6E6E6] p-14 text-center">
+        <p class="font-bold text-black uppercase">Nenhum acidente encontrado</p>
+        <p class="text-sm text-neutral-600 mt-1">Tente remover algum filtro.</p>
+      </div>
+    {% else %}
+      <!-- KPIs -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for k in kpis %}
+        <div class="cartao overflow-hidden rounded-lg bg-white border border-[#E6E6E6] p-5">
+          <div class="absolute inset-x-0 top-0 h-1
+                      {% if k.cor == 'red' %}bg-[#E30613]{% elif k.cor == 'green' %}bg-[#009640]{% elif k.cor == 'gray' %}bg-[#9D9D9D]{% else %}bg-black{% endif %}"></div>
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-600">{{ k.titulo }}</p>
+            <div class="h-9 w-9 shrink-0 rounded grid place-items-center
+                        {% if k.cor == 'red' %}bg-[#E30613] text-white{% elif k.cor == 'green' %}bg-[#009640] text-white{% else %}bg-black text-white{% endif %}">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ k.icone }}"/></svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-black mt-1 {% if k.cor == 'red' %}vermelho{% endif %}">{{ k.valor }}</p>
+          <p class="text-xs text-neutral-600 mt-1">{{ k.sub }}</p>
+        </div>
+        {% endfor %}
+      </section>
+
+      {% block conteudo %}{% endblock %}
+    {% endif %}
+  </main>
+
+  <!-- ================= RODAPÉ (friso vermelho + faixa preta) ================= -->
+  <footer class="relative z-10 mt-6">
+    <div class="h-1.5 bg-[#E30613]"></div>
+    <div class="bg-black text-neutral-400 text-xs">
+      <div class="max-w-7xl mx-auto px-6 py-5 flex flex-wrap justify-between gap-2">
+        <span class="uppercase tracking-wide font-bold text-white">Academia de Polícia Militar do Cabo Branco</span>
+        <span>Projeto acadêmico · Django + Pandas + Plotly · Dados: Polícia Rodoviária Federal – Dados Abertos (datatran 2026)</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}
+{% block titulo %}Acidentes{% endblock %}
+{% block conteudo %}
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Acidentes por mês e gravidade" grafico=graf_mensal classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Fase do dia" grafico=graf_fase %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="Acidentes por dia da semana" grafico=graf_semana %}
+  {% include "dashboard/_card.html" with titulo="Acidentes por hora do dia" grafico=graf_hora %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Tipos de acidente" grafico=graf_tipos classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Zona urbana × rural" grafico=graf_zona %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="Condição meteorológica" grafico=graf_clima %}
+  {% include "dashboard/_card.html" with titulo="Onde os acidentes se concentram" nota="Cada bolha é um município; tamanho e cor indicam o número de acidentes" grafico=graf_mapa %}
+</section>
+{% endblock %}

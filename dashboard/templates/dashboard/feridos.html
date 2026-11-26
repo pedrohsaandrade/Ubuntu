@@ -1,0 +1,17 @@
+{% extends "dashboard/base.html" %}
+{% block titulo %}Feridos{% endblock %}
+{% block conteudo %}
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Feridos graves e leves por mês" grafico=graf_mensal classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Situação das pessoas envolvidas" grafico=graf_situacao %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="Tipos de acidente com mais feridos graves" grafico=graf_tipos %}
+  {% include "dashboard/_card.html" with titulo="Causas com mais feridos" grafico=graf_causas %}
+</section>
+{% include "dashboard/_card.html" with titulo=titulo_local grafico=graf_local %}
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="Quando as pessoas se ferem: dia da semana × hora" grafico=graf_calor %}
+  {% include "dashboard/_card.html" with titulo="Onde as pessoas se ferem" nota="Cada bolha é um município; tamanho = feridos, cor = % de feridos graves" grafico=graf_mapa %}
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "dashboard/base.html" %}
+{% block titulo %}Rodovias{% endblock %}
+{% block conteudo %}
+{% include "dashboard/_card.html" with titulo="15 rodovias com mais acidentes" grafico=graf_br %}
+{% include "dashboard/_card.html" with titulo="Traçado das 8 rodovias com mais acidentes" nota="Cada ponto é um acidente, colorido pela BR — os pontos desenham o caminho das rodovias" grafico=graf_mapa %}
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="Acidentes × mortos por rodovia" nota="Cada bolha é uma BR; o tamanho indica o número de feridos (BRs com 20+ acidentes)" grafico=graf_disp %}
+  {% include "dashboard/_card.html" with titulo="Tipo de pista: % dos acidentes × % das mortes" grafico=graf_pista %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Traçado da via" grafico=graf_tracado classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Zona urbana × rural" grafico=graf_zona %}
+</section>
+<div class="cartao rounded-lg bg-white border border-[#E6E6E6] p-5 overflow-x-auto">
+  <h3 class="font-bold text-black sublinhado-curto">10 trechos mais críticos</h3>
+  <p class="text-xs text-neutral-600 mb-2">Trechos de 10 km com mais acidentes</p>
+  <table class="w-full text-sm">
+    <thead><tr class="text-left text-[11px] uppercase tracking-wider text-black border-b-2 border-black">
+      <th class="py-2">#</th><th>Rodovia</th><th>UF</th><th>Trecho</th><th class="text-right">Acidentes</th><th class="text-right">Mortos</th><th class="text-right">Feridos</th>
+    </tr></thead>
+    <tbody>
+      {% for t in trechos %}
+      <tr class="border-b border-[#E6E6E6] last:border-0 hover:bg-neutral-50">
+        <td class="py-2.5 text-neutral-500">{{ forloop.counter }}</td>
+        <td class="font-semibold text-black">{{ t.rodovia }}</td><td><span class="rounded bg-black px-1.5 py-0.5 text-[11px] font-bold text-white">{{ t.uf }}</span></td><td>{{ t.trecho }}</td>
+        <td class="text-right">{{ t.acidentes }}</td>
+        <td class="text-right font-bold text-[#E30613]">{{ t.mortos }}</td>
+        <td class="text-right">{{ t.feridos }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "dashboard/base.html" %}
+{% block conteudo %}
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Evolução mensal de acidentes" grafico=graf_mensal classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Gravidade dos acidentes" grafico=graf_classif %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {% include "dashboard/_card.html" with titulo="10 principais causas" grafico=graf_causas %}
+  {% include "dashboard/_card.html" with titulo="Tipos de acidente que mais matam" grafico=graf_tipos %}
+</section>
+{% include "dashboard/_card.html" with titulo=titulo_barras grafico=graf_uf %}
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  {% include "dashboard/_card.html" with titulo="Quando acontecem: dia da semana × hora" grafico=graf_calor classe="lg:col-span-2" %}
+  {% include "dashboard/_card.html" with titulo="Condição meteorológica" grafico=graf_clima %}
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+  {% include "dashboard/_card.html" with titulo=titulo_mapa grafico=graf_mapa classe="lg:col-span-3" %}
+  <div class="cartao rounded-lg bg-white border border-[#E6E6E6] p-5 lg:col-span-2 overflow-x-auto">
+    <h3 class="font-bold text-black sublinhado-curto mb-3">10 municípios com mais acidentes</h3>
+    <table class="w-full text-sm">
+      <thead><tr class="text-left text-[11px] uppercase tracking-wider text-black border-b-2 border-black">
+        <th class="py-2">Município</th><th>UF</th><th class="text-right">Acidentes</th><th class="text-right">Mortos</th><th class="text-right">Feridos</th>
+      </tr></thead>
+      <tbody>
+        {% for m in top_municipios %}
+        <tr class="border-b border-[#E6E6E6] last:border-0 hover:bg-neutral-50">
+          <td class="py-2.5 font-medium text-black">{{ m.municipio|title }}</td><td><span class="rounded bg-black px-1.5 py-0.5 text-[11px] font-bold text-white">{{ m.uf }}</span></td>
+          <td class="text-right">{{ m.acidentes }}</td>
+          <td class="text-right font-bold text-[#E30613]">{{ m.mortos }}</td>
+          <td class="text-right">{{ m.feridos }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
